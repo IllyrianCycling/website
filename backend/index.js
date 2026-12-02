@@ -184,10 +184,10 @@ function buildClientEmail({ name, email, level, format, delivery, message }) {
 
 function buildAdminEmail({ name, email, level, format, delivery, message }) {
   return {
-    subject: `New inquiry from ${escapeHtml(name)}`,
+    subject: `New enquiry from ${escapeHtml(name)}`,
     html: `
       <div style="font-family: Inter, system-ui, sans-serif; color: #111; line-height: 1.5;">
-        <h1 style="margin-bottom: 0.5rem;">New ride inquiry</h1>
+        <h1 style="margin-bottom: 0.5rem;">New ride enquiry</h1>
         <p><strong>Name:</strong> ${escapeHtml(name)}</p>
         <p><strong>Email:</strong> ${escapeHtml(email)}</p>
         <p><strong>Level:</strong> ${escapeHtml(level) || 'Not specified'}</p>
