@@ -162,16 +162,19 @@ function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
 }
 
-function buildClientEmail({ name, level, format, delivery }) {
+function buildClientEmail({ name, email, level, format, delivery, message }) {
   return {
     subject: `Thanks for reaching out to ${SITE_NAME}`,
     html: `
       <div style="font-family: Inter, system-ui, sans-serif; color: #111; line-height: 1.5;">
         <h1 style="margin-bottom: 0.5rem;">Thank you, ${escapeHtml(name)}.</h1>
         <p>We received your request and will be in touch soon with a tailored cycling experience.</p>
+        <p><strong>Email:</strong> ${escapeHtml(email)}</p>
         <p><strong>Level:</strong> ${escapeHtml(level) || 'Not specified'}</p>
         <p><strong>Block:</strong> ${escapeHtml(format) || 'Not specified'}</p>
         <p><strong>Delivery:</strong> ${escapeHtml(delivery) || 'Not specified'}</p>
+        <p><strong>Message:</strong></p>
+        <p style="white-space: pre-wrap;">${escapeHtml(message) || 'No message provided.'}</p>
         <p>Expect a reply within 24 hours.</p>
         <p>Ride safe,<br><strong>${SITE_NAME}</strong></p>
       </div>
@@ -222,7 +225,7 @@ app.post('/api/contact', async (req, res) => {
   }
 
   try {
-    const clientEmail = buildClientEmail({ name, level, format, delivery });
+    const clientEmail = buildClientEmail({ name, email, level, format, delivery, message });
     const adminEmail = buildAdminEmail({ name, email, level, format, delivery, message });
 
     await Promise.all([
