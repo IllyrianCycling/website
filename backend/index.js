@@ -11,13 +11,16 @@ dotenv.config();
 
 process.on('uncaughtException', (err) => {
   console.error('Uncaught exception:', err);
+  process.exit(1);
 });
 
 process.on('unhandledRejection', (reason) => {
   console.error('Unhandled rejection:', reason);
+  process.exit(1);
 });
 
 const {
+  NODE_ENV,
   RESEND_API_KEY,
   ADMIN_EMAIL,
   FROM_EMAIL,
@@ -27,6 +30,7 @@ const {
   MUSIC_URL = 'https://github.com/IllyrianCycling/website/releases/download/audio-v1/Between.the.Pines.mp3',
 } = process.env;
 
+const isProduction = NODE_ENV === 'production';
 const allowedOrigins = ALLOWED_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean);
 
 if (!RESEND_API_KEY) {
@@ -41,20 +45,43 @@ const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
 const app = express();
 const FRONTEND_DIR = path.join(__dirname, '../frontend');
 
-app.enable('trust proxy');
+// Render terminates TLS at a single edge proxy. Trust exactly one hop so a
+// client cannot spoof X-Forwarded-For and bypass the per-IP API rate limit.
+app.set('trust proxy', 1);
 app.use(helmet());
-app.use(cors(
-  allowedOrigins.length
-    ? {
-        origin: allowedOrigins,
-        methods: ['GET', 'POST', 'OPTIONS'],
-        allowedHeaders: ['Content-Type'],
-      }
-    : {
-        methods: ['GET', 'POST', 'OPTIONS'],
-        allowedHeaders: ['Content-Type'],
-      }
-));
+
+function isAllowedOrigin(origin) {
+  if (!origin) return true; // Non-browser or same-origin request.
+  if (allowedOrigins.includes(origin)) return true;
+  // Development without an allow list keeps the previous permissive behaviour.
+  return !isProduction && allowedOrigins.length === 0;
+}
+
+function isSameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === req.headers.host;
+  } catch {
+    return false;
+  }
+}
+
+app.use(cors({
+  origin(origin, callback) {
+    callback(null, isAllowedOrigin(origin));
+  },
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type'],
+}));
+
+app.use('/api/', (req, res, next) => {
+  if (isAllowedOrigin(req.headers.origin) || isSameOrigin(req)) {
+    return next();
+  }
+  return res.status(403).json({ error: 'Origin not allowed.' });
+});
+
 app.use(express.json({ limit: '10kb' }));
 
 app.get('/health', (req, res) => {
@@ -94,6 +121,14 @@ app.use(express.static(FRONTEND_DIR, {
 // Music proxy: GitHub release assets are served as application/octet-stream,
 // which browsers refuse for <audio>. Stream the asset with the correct MIME
 // type and preserve HTTP range requests.
+const audioLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many audio requests, please try again later.' },
+});
+
 function streamMusic(req, res, url, redirectsLeft = 5) {
   const headers = {};
   if (req.headers.range) headers.Range = req.headers.range;
@@ -132,7 +167,7 @@ function streamMusic(req, res, url, redirectsLeft = 5) {
   });
 }
 
-app.get('/audio', (req, res) => {
+app.get('/audio', audioLimiter, (req, res) => {
   streamMusic(req, res, MUSIC_URL);
 });
 
@@ -145,8 +180,65 @@ const apiLimiter = rateLimit({
 });
 app.use('/api/', apiLimiter);
 
-function sanitize(value) {
-  return String(value || '').trim();
+const FIELD_LIMITS = Object.freeze({
+  name: 100,
+  email: 254,
+  level: 50,
+  format: 50,
+  delivery: 50,
+  message: 2000,
+});
+
+const ALLOWED_VALUES = Object.freeze({
+  level: new Set(['', 'recreational', 'endurance', 'club', 'racer']),
+  format: new Set(['', 'fixed camp', '3 day', '5 day', '7 day', 'flexible']),
+  delivery: new Set(['', 'guided', 'bespoke', 'unsure']),
+});
+
+// Header-bound fields must not contain CR/LF or other control characters that
+// could inject additional email headers. Messages may keep ordinary line breaks.
+const HEADER_CONTROL_CHARS = /[\u0000-\u001f\u007f\u2028\u2029]/;
+const MESSAGE_CONTROL_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u2028\u2029]/;
+
+function validateContact(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { error: 'Invalid request payload.' };
+  }
+
+  const values = {};
+  for (const [field, limit] of Object.entries(FIELD_LIMITS)) {
+    const raw = body[field];
+    if (raw !== undefined && raw !== null && typeof raw !== 'string') {
+      return { error: 'Invalid request payload.' };
+    }
+
+    const value = (raw || '').trim();
+    if (value.length > limit) {
+      return { error: 'Input fields exceed maximum allowed length.' };
+    }
+
+    const controlChars = field === 'message' ? MESSAGE_CONTROL_CHARS : HEADER_CONTROL_CHARS;
+    if (controlChars.test(value)) {
+      return { error: 'Input fields contain invalid characters.' };
+    }
+    values[field] = value;
+  }
+
+  if (!values.name || !values.email) {
+    return { error: 'Name and email are required.' };
+  }
+
+  if (!isValidEmail(values.email)) {
+    return { error: 'Invalid email address.' };
+  }
+
+  for (const [field, allowed] of Object.entries(ALLOWED_VALUES)) {
+    if (!allowed.has(values[field])) {
+      return { error: `Invalid ${field} value.` };
+    }
+  }
+
+  return { values };
 }
 
 function escapeHtml(value) {
@@ -159,7 +251,7 @@ function escapeHtml(value) {
 }
 
 function isValidEmail(value) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
+  return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 function buildClientEmail({ name, email, level, format, delivery, message }) {
@@ -184,7 +276,7 @@ function buildClientEmail({ name, email, level, format, delivery, message }) {
 
 function buildAdminEmail({ name, email, level, format, delivery, message }) {
   return {
-    subject: `New enquiry from ${escapeHtml(name)}`,
+    subject: `New enquiry from ${name}`,
     html: `
       <div style="font-family: Inter, system-ui, sans-serif; color: #111; line-height: 1.5;">
         <h1 style="margin-bottom: 0.5rem;">New ride enquiry</h1>
@@ -201,24 +293,12 @@ function buildAdminEmail({ name, email, level, format, delivery, message }) {
 }
 
 app.post('/api/contact', async (req, res) => {
-  const name = sanitize(req.body.name);
-  const email = sanitize(req.body.email);
-  const level = sanitize(req.body.level);
-  const format = sanitize(req.body.format);
-  const delivery = sanitize(req.body.delivery);
-  const message = sanitize(req.body.message);
-
-  if (!name || !email) {
-    return res.status(400).json({ error: 'Name and email are required.' });
+  const validation = validateContact(req.body);
+  if (validation.error) {
+    return res.status(400).json({ error: validation.error });
   }
 
-  if (!isValidEmail(email)) {
-    return res.status(400).json({ error: 'Invalid email address.' });
-  }
-
-  if (name.length > 100 || level.length > 50 || format.length > 50 || delivery.length > 50 || message.length > 2000) {
-    return res.status(400).json({ error: 'Input fields exceed maximum allowed length.' });
-  }
+  const { name, email, level, format, delivery, message } = validation.values;
 
   if (!resend) {
     return res.status(503).json({ error: 'Email service is not configured. Please contact us directly.' });
@@ -256,6 +336,26 @@ app.get('*', (req, res) => {
   }
 
   res.status(404).send('Not found');
+});
+
+// Final error handler: log details server-side, but never expose stack traces
+// or internal error messages to clients.
+app.use((err, req, res, next) => {
+  console.error('Unhandled request error:', err);
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  const statusCode = Number.isInteger(err.status) && err.status >= 400 && err.status <= 599
+    ? err.status
+    : 500;
+  const message = statusCode === 400
+    ? 'Invalid request payload.'
+    : statusCode === 413
+      ? 'Request payload too large.'
+      : 'Internal server error.';
+
+  return res.status(statusCode).json({ error: message });
 });
 
 const PORT_NUMBER = Number(PORT) || 10000;

@@ -12,6 +12,13 @@
     return 'sg-load sg-load-' + label.toLowerCase().replace(/[^a-z]/g, '');
   }
 
+  function createSpan(className, text) {
+    var span = document.createElement('span');
+    span.className = className;
+    span.textContent = text;
+    return span;
+  }
+
   function render(it) {
     if (!it) return;
 
@@ -24,16 +31,19 @@
     }
 
     if (tagline) {
-      tagline.innerHTML =
-        '<span class="tagline-name">' + it.name + '</span>' +
-        '<span class="tagline-sep"> \u00B7 </span>' +
-        '<span class="tagline-desc">' + it.tagline + '</span>';
+      tagline.replaceChildren(
+        createSpan('tagline-name', it.name),
+        createSpan('tagline-sep', ' \u00B7 '),
+        createSpan('tagline-desc', it.tagline)
+      );
     }
 
     if (model) {
-      model.innerHTML = it.loadModel
-        .map(function (l) { return '<span class="' + loadClass(l) + '">' + l + '</span>'; })
-        .join('');
+      var loadModel = Array.isArray(it.loadModel) ? it.loadModel : [];
+      model.replaceChildren.apply(model, loadModel.map(function (label) {
+        var text = String(label);
+        return createSpan(loadClass(text), text);
+      }));
     }
   }
 
