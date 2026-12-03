@@ -48,7 +48,18 @@ const FRONTEND_DIR = path.join(__dirname, '../frontend');
 // Render terminates TLS at a single edge proxy. Trust exactly one hop so a
 // client cannot spoof X-Forwarded-For and bypass the per-IP API rate limit.
 app.set('trust proxy', 1);
-app.use(helmet());
+// Keep Helmet's default CSP directives and only tighten framing: the app is
+// never meant to be embedded, and clickjacking protection is enforced both via
+// X-Frame-Options and the CSP frame-ancestors directive.
+app.use(helmet({
+  frameguard: { action: 'deny' },
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  contentSecurityPolicy: {
+    directives: {
+      'frame-ancestors': ["'none'"],
+    },
+  },
+}));
 
 function isAllowedOrigin(origin) {
   if (!origin) return true; // Non-browser or same-origin request.
@@ -84,7 +95,7 @@ app.use('/api/', (req, res, next) => {
 
 app.use(express.json({ limit: '10kb' }));
 
-app.get('/health', (req, res) => {
+app.get(['/health', '/api/health'], (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
