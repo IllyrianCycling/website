@@ -302,8 +302,8 @@
        critical path and delay LCP, so they are deliberately omitted.
        crossorigin is required for font preloads even same-origin.
        Licences: fonts/OFL-*.txt -->
-  <link rel="preload" href="fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/cinzel-v19-latin-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/cinzel-v19-latin-regular.woff2" as="font" type="font/woff2" crossorigin>
 
   <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png">
@@ -615,6 +615,10 @@
     border-color: var(--accent);
     color: var(--text-primary);
     transform: translateY(-2px);
+  }
+
+  .accent {
+    color: var(--accent);
   }
   @media (min-width: 769px) {
     .cta--compact {
