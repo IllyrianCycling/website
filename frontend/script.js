@@ -1,3 +1,16 @@
+(() => {
+  const mainCss = document.getElementById('main-css');
+  if (mainCss) {
+    const activate = () => { if (mainCss.media !== 'all') mainCss.media = 'all'; };
+    if (mainCss.sheet) {
+      activate();
+    } else {
+      mainCss.addEventListener('load', activate, { once: true });
+      mainCss.addEventListener('error', activate, { once: true });
+    }
+  }
+})();
+
 const scrollProgress = document.querySelector('.scroll-progress');
 let ticking = false;
 

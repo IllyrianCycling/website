@@ -308,7 +308,579 @@
   <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png">
   <link rel="apple-touch-icon" href="images/neglogo.png">
-  <link rel="stylesheet" href="styles.css">
+  <style>
+  @font-face {
+    font-family: 'Cinzel';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/cinzel-v19-latin-regular.woff2') format('woff2'),
+         url('/fonts/cinzel-v19-latin-regular.woff') format('woff');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-family: 'Bebas Neue';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/bebas-neue-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+  @font-face {
+    font-family: 'Bebas Neue';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/bebas-neue-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url('/fonts/inter-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+  @font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url('/fonts/inter-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url('/fonts/jetbrains-mono-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  </style>
+  <style id="critical-css">
+  :root {
+    --accent: #d4784f;
+    --accent-rgb: 212, 120, 79;
+    --text-muted: #8a8478;
+    --text-primary: #e8e4de;
+    --text-soft: #a8a29a;
+    --bg-base: #0a0a0a;
+    --card-bg: rgba(255,255,255,0.03);
+    --card-border: rgba(255,255,255,0.06);
+    --card-border-strong: rgba(255,255,255,0.08);
+    --section-bg: rgba(10, 10, 10, 0.85);
+    --section-bg-alt: rgba(17, 17, 17, 0.9);
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-body: 'Inter', system-ui, sans-serif;
+  }
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  body {
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--text-primary);
+    background: var(--bg-base);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .bg-video {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -2;
+  }
+  .bg-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.6));
+    z-index: -1;
+  }
+  .scroll-progress {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 3px;
+    height: 0%;
+    background: var(--accent);
+    z-index: 100;
+    transition: height 0.1s linear;
+    box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.4);
+  }
+  .nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    height: 110px;
+    padding: 0 60px;
+  }
+  .nav-brand {
+    margin-left: 10px;
+    font-family: 'Cinzel', 'Trajan Pro 3', 'Trajan Pro', 'Trajan', 'Palatino', Georgia, serif;
+    font-weight: 900;
+    font-size: 1.46rem;
+    letter-spacing: 0.25em;
+    color: #e0dcd6;
+    line-height: 1;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+  }
+  .logo img {
+    width: 5rem;
+    height: 5rem;
+    border-radius: 50%;
+    object-fit: cover;
+    opacity: 0.9;
+    transition: opacity 0.3s ease;
+  }
+  .logo img:hover {
+    opacity: 1;
+  }
+  .nav-links {
+    margin-left: auto;
+    display: flex;
+    gap: 2rem;
+  }
+  .nav-links a {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-soft);
+    transition: color 0.3s ease;
+  }
+  .nav-links a:hover {
+    color: var(--accent);
+  }
+  .nav .nav-cta {
+    margin-left: 1.5rem;
+    padding: 0.5rem 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    background: rgba(var(--accent-rgb), 0.35);
+  }
+  .hero {
+    position: relative;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+  }
+  .hero-inner {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    padding: 0 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .hero-eyebrow {
+    font-family: var(--font-mono);
+    font-size: clamp(0.72rem, 1.1vw, 0.83rem);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #cccccc;
+    margin-bottom: 1.75rem;
+    text-align: center;
+    filter: grayscale(100%);
+  }
+  .hero-eyebrow-main {
+    --eyebrow-tracking: 0.28em;
+    font-size: 1.342em;
+    letter-spacing: var(--eyebrow-tracking);
+    padding-left: var(--eyebrow-tracking);
+    text-shadow: 0 0 12px rgba(164, 158, 146, 0.35);
+  }
+  .hero-eyebrow-sub {
+    display: block;
+    margin-top: 0.4rem;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+  }
+  .hero-inner h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.4rem, 5.5vw, 4rem);
+    letter-spacing: 0.05em;
+    line-height: 1.05;
+    color: #f0ece4;
+    margin-bottom: 1.5rem;
+    text-transform: uppercase;
+  }
+  .hero-meta {
+    --meta-tracking: 0.1em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    height: 1.5em;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    letter-spacing: var(--meta-tracking);
+    padding-left: var(--meta-tracking);
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow: 0 0 5px rgba(255, 255, 255, 0.2);
+  }
+  #tw-coords {
+    color: var(--accent);
+  }
+  .tw-line {
+    display: inline;
+    white-space: nowrap;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+  .cursor {
+    color: #ffffff;
+    opacity: 0;
+  }
+  .cursor.is-active {
+    opacity: 1;
+    animation: blink 1s step-end infinite;
+  }
+  @media (min-width: 769px) {
+    #tw-coords {
+      margin: 0 0.3em;
+    }
+  }
+  .hero-cta-group {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 3.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .cta {
+    display: inline-block;
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.9rem 2.2rem;
+    background: rgba(var(--accent-rgb), 0.3);
+    color: var(--text-primary);
+    border: 1px solid rgba(var(--accent-rgb), 0.3);
+    border-radius: 5px;
+    transition: all 0.3s ease;
+    text-align: center;
+    cursor: pointer;
+  }
+  .cta:hover {
+    background: rgba(var(--accent-rgb), 0.15);
+    border-color: var(--accent);
+    color: var(--text-primary);
+    transform: translateY(-2px);
+  }
+  @media (min-width: 769px) {
+    .cta--compact {
+      padding: 0.72rem 1.76rem;
+    }
+  }
+  html {
+    scroll-behavior: smooth;
+    /* Fixed nav is 110px tall. 130px = nav height + 20px breathing room so
+    anchored section tops clear the header (works for any [id], incl.
+    dynamically rendered itinerary blocks). */
+    scroll-padding-top: 130px;
+  }
+  @media (max-width: 767px) {
+    :root {
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 16px;
+      --space-lg: 24px;
+      --space-xl: 32px;
+      --space-2xl: 48px;
+      --space-3xl: 64px;
+    }
+    html,
+    body {
+      max-width: 100%;
+    }
+    html {
+      overflow-x: hidden;
+      /* .nav is position: static here (not fixed), so no header offset is
+      needed; keep a small breathing gap above anchored targets. */
+      scroll-padding-top: 0.75rem;
+    }
+    body {
+      overflow-x: hidden;
+    }
+    .hero-inner {
+      padding: 0 var(--space-md);
+      transform: translateY(-30px);
+    }
+    .hero-cta-group {
+      bottom: calc(2.5rem + 30px);
+    }
+    .nav {
+      position: static;
+      display: flex;
+      align-items: center;
+      height: 72px;
+      padding: 0 var(--space-md);
+    }
+    .nav-brand {
+      margin-left: 3.5px;
+      margin-right: -0.25em;
+      font-size: 0.8rem;
+      letter-spacing: 0.25em;
+      line-height: 1;
+      position: relative;
+      top: -1px;
+    }
+    .logo {
+      min-width: 48px;
+      min-height: 48px;
+      justify-content: center;
+    }
+    .logo img {
+      /* Keep the emblem at its tuned size; never let the flex row squeeze it. */
+      width: 2.75rem;
+      height: 2.75rem;
+      flex-shrink: 0;
+    }
+    .nav-links {
+      display: none;
+    }
+    .nav .nav-cta {
+      display: none;
+    }
+    .hero-meta {
+      --meta-tracking: 0.08em;
+      flex-direction: column;
+      height: auto;
+      gap: var(--space-xs);
+      font-size: clamp(0.75rem, 2.5vw, 0.875rem);
+      line-height: 1.4;
+    }
+    .cta {
+      font-size: clamp(0.75rem, 2.5vw, 0.875rem);
+      padding: var(--space-md) var(--space-lg);
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      /* Narrow mobile cap for every page CTA (nav CONTACT is exempt via
+      .nav .nav-cta -> width:auto). */
+      width: 100%;
+      max-width: 240px;
+      line-height: 1.2;
+    }
+    :root {
+      --fs-h1: clamp(2.28rem, 10.2vw, 3.12rem);
+      --fs-h2: clamp(1.6rem, 3.6vw, 2rem);
+      --fs-h3: clamp(1.35rem, 5vw, 1.7rem);
+      --fs-card-h: clamp(1.15rem, 4vw, 1.35rem);
+      --fs-body: clamp(0.95rem, 4vw, 1.05rem);
+      --fs-label: clamp(0.75rem, 3vw, 0.82rem);
+      /* Body copy over the dark video sections: lift muted text from
+      #8a8478 (~5.3:1) to #9a948a (~6.1–6.6:1) for AA legibility in
+      varied lighting. Mobile-only; desktop keeps its token. */
+      --text-muted: #9a948a;
+    }
+    .hero-inner h1 {
+      font-size: var(--fs-h1);
+    }
+    .block-label,
+    .choose-tag,
+    .bespoke-section .choose-tag,
+    .bespoke-open,
+    .choose-relationship,
+    .camps-range,
+    .camp-month,
+    .camp-location,
+    .camp-level,
+    .route-type,
+    .testimonial-grid cite,
+    .form-row label,
+    .bespoke-preview-tagline,
+    .method-line,
+    .sg-load,
+    .bespoke-load-model .sg-load,
+    .vibe-tag,
+    .hero-eyebrow,
+    .hero-meta,
+    .press-label {
+      font-size: var(--fs-label);
+      line-height: 1.5;
+    }
+    .cta,
+    .bespoke-duration-btn {
+      font-size: clamp(0.85rem, 3.2vw, 0.95rem);
+    }
+    .hero-inner h1,
+    h2,
+    h3,
+    h4,
+    p,
+    blockquote,
+    cite,
+    .cta,
+    .bespoke-duration-btn,
+    .method-values,
+    .route-stats strong,
+    .press-quote,
+    .form-row label,
+    .contact-status {
+      overflow-wrap: break-word;
+    }
+    h2,
+    h3,
+    .hero-inner h1,
+    .bespoke-title {
+      text-wrap: balance;
+    }
+    .hero-eyebrow {
+      font-size: clamp(0.6rem, 2.4vw, 0.656rem);
+    }
+    .hero-inner {
+      --hero-gap-grow: calc(68px * 0.15);
+      top: calc(var(--hero-gap-grow) / -2);
+    }
+    .hero-meta {
+      margin-top: calc(2.75rem + var(--hero-gap-grow));
+      font-size: clamp(0.75rem, 2.5vw, 0.875rem);
+    }
+    .cta,
+    .cta--compact,
+    .card .cta,
+    .choose-grid .card .cta,
+    .contact-form .cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      align-self: center;
+      width: auto;
+      max-width: none;
+      min-height: 38px;
+      padding: 0.52rem 1.08rem;
+      font-family: var(--font-body);
+      font-size: clamp(0.68rem, 2.56vw, 0.76rem);
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      line-height: 1.2;
+      border-radius: 5px;
+      text-align: center;
+    }
+  }
+  @media (max-width: 767px) and (orientation: landscape) {
+    .hero {
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.25rem;
+      height: auto;
+      min-height: 100dvh;
+      padding: 0.5rem 0 1.25rem;
+    }
+    .hero-inner {
+      transform: none;
+      --hero-gap-grow: calc(37.6px * 0.15);
+    }
+    .hero-eyebrow {
+      margin-bottom: 0.85rem;
+    }
+    .hero-meta {
+      margin-top: calc(0.85rem + var(--hero-gap-grow));
+      margin-bottom: 0;
+    }
+    .hero-cta-group {
+      position: static;
+      left: auto;
+      bottom: auto;
+      transform: none;
+    }
+  }
+  @media (max-width: 480px) {
+    .nav {
+      padding: 0 var(--space-md);
+      height: 64px;
+    }
+    .nav-brand {
+      margin-left: 1.5px;
+      font-size: 0.72rem;
+      top: -0.16em;
+    }
+    .logo img {
+      /* Matches the 480px tuning above; keep the 40px emblem unshrinkable. */
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+    .hero-inner {
+      padding: 0 var(--space-md);
+      --hero-gap-grow: calc(64px * 0.15);
+    }
+    .hero-eyebrow-main {
+      --eyebrow-tracking: 0.2em;
+      font-size: clamp(0.88rem, 3.08vw, 1.012rem);
+    }
+    .hero-eyebrow-sub {
+      font-size: clamp(0.64rem, 1.84vw, 0.72rem);
+      letter-spacing: 0.13em;
+    }
+    .hero-eyebrow {
+      margin-bottom: 1.25rem;
+    }
+    .hero-inner h1 {
+      font-size: var(--fs-h1);
+      line-height: 1.05;
+      letter-spacing: 0.03em;
+      margin-bottom: 1.25rem;
+    }
+    .scroll-progress {
+      right: 0;
+      width: 2px;
+    }
+  }
+  </style>
+  <link rel="preload" href="styles.css" as="style">
+  <link id="main-css" rel="stylesheet" href="styles.css" media="print">
+  <noscript><link rel="stylesheet" href="styles.css"></noscript>
 </head>
 <body>
 
