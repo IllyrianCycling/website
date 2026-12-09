@@ -1,8 +1,10 @@
 /*
- * Illyrian Cycling - Google Indexing API client
+ * Illyrian Cycling - Google Indexing API client (restricted)
  *
- * Submits URL_UPDATED notifications to the Google Indexing API for newly
- * deployed routes/itineraries, with exponential-backoff quota handling.
+ * Google's Indexing API only supports JobPosting and BroadcastEvent URLs.
+ * It does not support general pages, and fragment URLs (for example
+ * https://illyriancycling.cc/#camps) are invalid. General pages are therefore
+ * discovered through the sitemap and Google Search Console, not this API.
  *
  * Setup:
  *   - Create a service account + JSON key in Google Cloud Console.
@@ -12,10 +14,14 @@
  *     Never commit service-account-key.json.
  *
  * Usage:
- *   node submit-google.js --urls https://illyriancycling.cc/,https://illyriancycling.cc/#it-5day
- *   node submit-google.js --sitemap ../frontend/sitemap.xml
- *   node submit-google.js --key ./service-account-key.json \
- *       --urls https://illyriancycling.cc/
+ *   node submit-google.js --type JobPosting \
+ *       --urls https://illyriancycling.cc/jobs/example/
+ *   node submit-google.js --type BroadcastEvent \
+ *       --key ./service-account-key.json --urls https://illyriancycling.cc/events/example/
+ *
+ * Sitemap submission is intentionally refused: the sitemap contains general
+ * pages that the Indexing API does not accept. Submit the sitemap in Search
+ * Console instead.
  *
  * Exit code is 1 when any URL could not be submitted after retries.
  */
@@ -26,6 +32,7 @@ const { google } = require('googleapis');
 
 const SCOPE = ['https://www.googleapis.com/auth/indexing'];
 const MAX_RETRIES = 6;
+const SUPPORTED_TYPES = new Set(['JobPosting', 'BroadcastEvent']);
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(name);
@@ -43,26 +50,34 @@ function loadCredentials() {
 
 function collectUrls() {
   const urlArg = arg('--urls', null);
-  const sitemapArg = arg('--sitemap', null);
-  if (urlArg) return urlArg.split(',').map((u) => u.trim()).filter(Boolean);
-
-  if (sitemapArg) {
-    const file = path.resolve(sitemapArg);
-    if (!fs.existsSync(file)) {
-      console.error('Sitemap not found:', file);
-      process.exit(2);
-    }
-    const content = fs.readFileSync(file, 'utf8');
-    const urls = [...content.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-    if (!urls.length) {
-      console.error('No <loc> entries found in sitemap.');
-      process.exit(2);
-    }
-    return urls;
+  if (!urlArg) {
+    console.error('Provide explicit --urls for the supported JobPosting or BroadcastEvent URL(s).');
+    process.exit(2);
   }
 
-  console.error('Provide either --urls or --sitemap.');
-  process.exit(2);
+  const urls = urlArg.split(',').map((u) => u.trim()).filter(Boolean);
+  if (!urls.length) {
+    console.error('No URLs provided.');
+    process.exit(2);
+  }
+
+  const fragment = urls.find((u) => u.includes('#'));
+  if (fragment) {
+    console.error('Refusing fragment URL (the Indexing API requires a full page URL):', fragment);
+    process.exit(2);
+  }
+
+  for (const url of urls) {
+    try {
+      const parsed = new URL(url);
+      if (!/^https?:$/.test(parsed.protocol)) throw new Error('unsupported protocol');
+    } catch {
+      console.error('Invalid absolute URL:', url);
+      process.exit(2);
+    }
+  }
+
+  return urls;
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -102,8 +117,24 @@ async function submitWithRetry(indexing, url) {
 }
 
 async function main() {
-  const credentials = loadCredentials();
+  const sitemapArg = arg('--sitemap', null);
+  if (sitemapArg && !arg('--urls', null)) {
+    console.error(
+      'Sitemap submission is not supported by the Indexing API. General pages must be submitted through Google Search Console; use --urls with --type JobPosting or BroadcastEvent for supported URLs only.'
+    );
+    process.exit(2);
+  }
+
+  const type = arg('--type', null);
+  if (!SUPPORTED_TYPES.has(type)) {
+    console.error(
+      `The Indexing API only supports JobPosting and BroadcastEvent. Pass --type JobPosting or --type BroadcastEvent (received: ${type || 'none'}).`
+    );
+    process.exit(2);
+  }
+
   const urls = collectUrls();
+  const credentials = loadCredentials();
 
   const auth = new google.auth.JWT(
     credentials.client_email,

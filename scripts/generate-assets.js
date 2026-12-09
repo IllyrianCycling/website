@@ -49,7 +49,8 @@ function buildSitemap() {
   const tail = '</urlset>\n';
   const home = `  <url>\n    <loc>${HOME}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>\n`;
   const privacy = `  <url>\n    <loc>${HOME}privacy/</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>yearly</changefreq>\n    <priority>0.3</priority>\n  </url>\n`;
-  return head + root + home + privacy + tail;
+  const terms = `  <url>\n    <loc>${HOME}terms/</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>yearly</changefreq>\n    <priority>0.3</priority>\n  </url>\n`;
+  return head + root + home + privacy + terms + tail;
 }
 
 function buildRobots() {
@@ -164,7 +165,7 @@ function main() {
     injectInline(schema, arg('--index', null));
   }
 
-  console.log('sitemap.xml entries: 2');
+  console.log('sitemap.xml entries: 3');
   console.log('robots.txt written');
   console.log('schema.json written (' + schema['@graph'].length + ' @type nodes)');
 }

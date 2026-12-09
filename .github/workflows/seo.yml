@@ -1,6 +1,7 @@
-# SEO tooling: regenerate search assets, crawl/audit the live site, and
-# optionally push URL_UPDATED notifications to Google when the Indexing API
-# service-account secret is configured.
+# SEO tooling: regenerate search assets and crawl/audit the live site.
+# Google's Indexing API is intentionally not called here: it only supports
+# JobPosting and BroadcastEvent URLs, so general pages must be discovered
+# through the sitemap and Search Console instead.
 name: SEO checks
 
 on:
@@ -11,8 +12,6 @@ on:
 jobs:
   seo:
     runs-on: ubuntu-latest
-    env:
-      GOOGLE_SERVICE_ACCOUNT_KEY_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY_JSON }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,8 +43,3 @@ jobs:
         with:
           name: crawl-report
           path: ${{ github.workspace }}/crawl-report.json
-
-      - name: Notify Google Indexing API
-        if: env.GOOGLE_SERVICE_ACCOUNT_KEY_JSON != ''
-        working-directory: scripts
-        run: node submit-google.js --sitemap ../frontend/sitemap.xml
