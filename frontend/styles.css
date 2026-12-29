@@ -14,8 +14,10 @@
    widened from 400-600 to 400-800 so .choose-items h4 headings requesting
    700 render at true 700 instead of being clamped to 600. */
 :root {
+  color-scheme: dark;
   --accent: #d4784f;
   --accent-rgb: 212, 120, 79;
+  --logo-glow: 0 0 0 4px rgba(255, 255, 255, 0.05);
   --text-muted: #8a8478;
   --text-primary: #e8e4de;
   --text-soft: #a8a29a;
@@ -650,11 +652,22 @@ section.routes .section-intro .block-label {
   white-space: nowrap;
 }
 
-.press-logo {
+/* The anchor is the circular badge frame; the image fills it. Keeping the
+   border, radius and --logo-glow on the frame lets the image be clipped
+   cleanly to the circle. */
+.press-logo,
+.footer-social {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
   line-height: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  box-shadow: var(--logo-glow);
+  transition: border-color 0.3s ease;
 }
 
 .press-label {
@@ -671,19 +684,27 @@ section.routes .section-intro .block-label {
   max-width: none;
 }
 
-.press-logo img {
-  width: 52px;
-  height: 52px;
+.press-logo img,
+.footer-social img {
+  display: block;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
   object-fit: cover;
-  flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.03);
-  transition: border-color 0.3s ease;
 }
 
-.press-logo:hover img {
+.press-logo:hover,
+.press-logo:focus-visible,
+.footer-social:hover,
+.footer-social:focus-visible {
   border-color: rgba(var(--accent-rgb), 0.5);
+}
+
+/* epicrr.png has a black disc baked into the PNG (transparent corners only).
+   Define its circular edge with a stronger border; the glow itself is shared
+   with the other logos through --logo-glow. */
+.press-logo--badge {
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
 .press-quote {
@@ -1204,6 +1225,21 @@ footer {
   text-align: center;
 }
 
+/* 0.75rem here + 0.5rem .footer-inner gap = the 1.25rem press banner gap */
+.footer-social {
+  margin-bottom: 0.75rem;
+}
+
+/* linkedinlogo.png is a white disc with a transparent "in" cutout, cropped
+   flush to the disc edge so the badge border and --logo-glow hug it directly.
+   The cutout shows the dark footer straight through, which already keeps the
+   mark legible, so no drop-shadow is needed (a white drop-shadow spills past
+   the disc as a halo on the bright disc). clip-path keeps the render inside
+   the circle so no outer ring can reappear. */
+.footer-social img {
+  clip-path: circle(50%);
+}
+
 footer a {
   text-decoration: none;
 }
@@ -1231,6 +1267,8 @@ footer a {
 }
 
 .footer-terms:focus-visible,
+.press-logo:focus-visible,
+.footer-social:focus-visible,
 .form-privacy a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
