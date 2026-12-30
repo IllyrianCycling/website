@@ -1233,11 +1233,13 @@ footer {
 /* linkedinlogo.png is a white disc with a transparent "in" cutout, cropped
    flush to the disc edge so the badge border and --logo-glow hug it directly.
    The cutout shows the dark footer straight through, which already keeps the
-   mark legible, so no drop-shadow is needed (a white drop-shadow spills past
-   the disc as a halo on the bright disc). clip-path keeps the render inside
-   the circle so no outer ring can reappear. */
+   mark legible, so no drop-shadow or CSS filter is needed (a white
+   drop-shadow spills past the disc as a halo on the bright disc). clip-path
+   keeps the render inside the circle and filter: none guards against any
+   future filter adding an outer ring or halo. */
 .footer-social img {
   clip-path: circle(50%);
+  filter: none;
 }
 
 footer a {
